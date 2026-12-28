@@ -7,12 +7,16 @@ from fastapi import FastAPI
 from groq import Groq
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
-
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 import json
 
 load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
+RESUME_PATH = BASE_DIR / "Sapna_Kumari_CV.pdf"
 my_api_key = os.getenv("GROQ_API_KEY")
 
 if not my_api_key:
@@ -209,23 +213,29 @@ def read_pdf(file_path):
             text += page_text + "\n"
     return text 
 
-@app.get("/")
-def home():
-    #Calling the read_pdf function
-    # resume_text=read_pdf(Path("Sapna_Kumari_CV.pdf")) 
-    # resume=parse_resume(resume_text)
-    # print(resume.model_dump_json(indent=2))
-    return {
-        "message": "This is home page"
-        }
+# @app.get("/")
+# def home():
+#     #Calling the read_pdf function
+#     # resume_text=read_pdf(Path("Sapna_Kumari_CV.pdf")) 
+#     # resume=parse_resume(resume_text)
+#     # print(resume.model_dump_json(indent=2))
+#     return {
+#         "message": "This is home page"
+#         }
 
 @app.post("/chat")
 def chat(request: ChatRequest):
 
-    resume_text = read_pdf(Path("Sapna_Kumari_CV.pdf"))
+    resume_text = read_pdf(RESUME_PATH)
     resume = parse_resume(resume_text)
 
     return StreamingResponse(
         ask_candidate_stream(request.question, resume),
         media_type="text/plain"
     )
+
+app.mount(
+    "/",
+    StaticFiles(directory=FRONTEND_DIR, html=True),
+    name="frontend"
+)
